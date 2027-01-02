@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/app/routes/app_routes.dart';
 import 'package:sipup_app/common_components/status_badge/status_badge.dart';
 import 'package:sipup_app/data/models/subscription.dart';
@@ -22,9 +23,10 @@ class ShopPhoto extends StatelessWidget {
     final placeholder = Container(
       height: height.h,
       width: width?.w ?? double.infinity,
-      color: ColorsPath.pillBackground,
-      alignment: Alignment.center,
-      child: Icon(Icons.storefront_rounded, size: (height * 0.4).sp, color: ColorsPath.primary.withValues(alpha: 0.6)),
+      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFEFF6FF), Color(0xFFC9E2FF)])),
+      alignment: Alignment.bottomCenter,
+      padding: EdgeInsets.only(top: (height * 0.08).h, bottom: (height * 0.03).h),
+      child: const ArtImage(Art.shop),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius.r),
@@ -159,8 +161,8 @@ class ShopListCard extends StatelessWidget {
                       Expanded(
                         child: shop.fromPrice == null
                             ? const SizedBox.shrink()
-                            : RichText(
-                                text: TextSpan(
+                            : Text.rich(
+                                TextSpan(
                                   style: TextStyle(fontSize: 11.sp, color: ColorsPath.grey),
                                   children: [
                                     const TextSpan(text: '20L can from '),

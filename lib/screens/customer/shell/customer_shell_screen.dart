@@ -39,11 +39,12 @@ class CustomerShellScreen extends GetView<CustomerShellController> {
         child: Scaffold(
           body: IndexedStack(
             index: controller.currentIndex.value,
-            children: const [
-              CustomerHomeScreen(),
-              MyOrdersScreen(),
-              MySubscriptionScreen(),
-              CustomerAccountScreen(),
+            children: [
+              // Only the open tab runs its animations.
+              TickerMode(enabled: controller.currentIndex.value == 0, child: const CustomerHomeScreen()),
+              TickerMode(enabled: controller.currentIndex.value == 1, child: const MyOrdersScreen()),
+              TickerMode(enabled: controller.currentIndex.value == 2, child: const MySubscriptionScreen()),
+              TickerMode(enabled: controller.currentIndex.value == 3, child: const CustomerAccountScreen()),
             ],
           ),
           bottomNavigationBar: RoleBottomNav(

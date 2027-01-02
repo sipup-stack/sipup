@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import 'package:sipup_app/common_components/app_header/app_header.dart';
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/common_components/custom_footer/custom_footer.dart';
 import 'package:sipup_app/common_components/gradient_button/gradient_button.dart';
 import 'package:sipup_app/common_components/labeled_text_field/labeled_text_field.dart';
@@ -10,7 +11,6 @@ import 'package:sipup_app/common_components/status_badge/status_badge.dart';
 import 'package:sipup_app/common_components/terms_checkbox/terms_checkbox.dart';
 import 'package:sipup_app/core/utils/validators.dart';
 import 'package:sipup_app/screens/customer_signup/customer_signup_controller.dart';
-import 'package:sipup_app/common_components/app_logo/app_logo.dart';
 import 'package:sipup_app/utilities/colors_path/colors_path.dart';
 
 /// Create Customer Account (optional – ordering works without it).
@@ -161,19 +161,7 @@ class CustomerSignUpScreen extends GetView<CustomerSignUpController> {
   Widget _header(bool compact) {
     return Column(
       children: [
-        Center(
-          child: Container(
-            height: compact ? 76.w : 84.w,
-            width: compact ? 76.w : 84.w,
-            padding: EdgeInsets.all(10.w),
-            decoration: BoxDecoration(
-              color: ColorsPath.background,
-              borderRadius: BorderRadius.circular(17.r),
-              border: Border.all(color: ColorsPath.pillBorder),
-            ),
-            child: const AppLogo(width: double.infinity, height: double.infinity),
-          ),
-        ),
+        Center(child: Floating(child: ArtImage(Art.hero, height: compact ? 112.h : 132.h))),
         SizedBox(height: 13.h),
         Text(
           'Create Customer Account',
@@ -210,9 +198,9 @@ class CustomerSignUpScreen extends GetView<CustomerSignUpController> {
         runSpacing: 7,
         textColor: ColorsPath.textPrimary,
         items: const [
-          FooterItemData(text: '100% Hygienic', icon: Icons.shield, iconColor: Color(0xFF10B981)),
-          FooterItemData(text: 'BIS & FSSAI', icon: Icons.verified_outlined, iconColor: Color(0xFF1976ED)),
-          FooterItemData(text: 'Tamper-proof', icon: Icons.lock_outline, iconColor: Color(0xFFFFA000)),
+          FooterItemData(text: 'Sealed bottles', icon: Icons.shield, iconColor: Color(0xFF10B981)),
+          FooterItemData(text: 'Verified shops', icon: Icons.verified_outlined, iconColor: Color(0xFF1976ED)),
+          FooterItemData(text: 'Secure payments', icon: Icons.lock_outline, iconColor: Color(0xFFFFA000)),
         ],
       ),
     );

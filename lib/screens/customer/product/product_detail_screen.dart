@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/app/routes/app_routes.dart';
 import 'package:sipup_app/common_components/app_card/app_card.dart';
 import 'package:sipup_app/common_components/app_header/app_header.dart';
@@ -333,10 +334,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     ];
   }
 
-  Widget _shopIcon() => ColoredBox(
-        color: ColorsPath.pillBackground,
-        child: Icon(Icons.storefront_outlined, color: ColorsPath.primary, size: 24.sp),
-      );
+  Widget _shopIcon() => const ColoredBox(color: ColorsPath.pillBackground, child: Padding(padding: EdgeInsets.all(4), child: ArtImage(Art.shop)));
 
   // ---------------------------------------------------------------- Add to cart
 

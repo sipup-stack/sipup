@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/common_components/app_card/app_card.dart';
 import 'package:sipup_app/common_components/app_header/app_header.dart';
 import 'package:sipup_app/common_components/detail_sheet/detail_sheet.dart';
@@ -43,7 +44,7 @@ class OrderTrackingScreen extends GetView<OrderTrackingController> {
                     children: [
                       _statusCard(order),
                       SizedBox(height: 12.h),
-                      if (order.deliveryCode.isNotEmpty && !controller.isDelivered && !controller.isCancelled) ...[
+                      if (order.paymentReview == null && order.deliveryCode.isNotEmpty && !controller.isDelivered && !controller.isCancelled) ...[
                         _codeCard(order),
                         SizedBox(height: 12.h),
                       ],
@@ -68,17 +69,19 @@ class OrderTrackingScreen extends GetView<OrderTrackingController> {
   Widget _statusCard(CustomerOrder order) {
     final reviewing = order.paymentReview != null;
     final color = controller.isCancelled ? ColorsPath.error : reviewing ? ColorsPath.warningText : ColorsPath.statusGreen;
+    final live = !controller.isCancelled && !controller.isDelivered && !reviewing;
+    final riding = order.status == OrderStatus.pickedUp || order.status == OrderStatus.onTheWay;
     return Container(
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(18.r)),
+      padding: EdgeInsets.fromLTRB(14.w, 14.h, live ? 6.w : 14.w, 14.h),
+      decoration: BoxDecoration(
+        color: color,
+        gradient: live ? const LinearGradient(colors: [Color(0xFF0B4FD0), ColorsPath.primaryBlue, ColorsPath.aquaBlue]) : null,
+        borderRadius: BorderRadius.circular(22.r),
+      ),
       child: Row(
         children: [
-          Icon(
-            controller.isCancelled ? Icons.cancel_outlined : controller.isDelivered ? Icons.check_circle_outline : Icons.local_shipping_outlined,
-            color: ColorsPath.white,
-            size: 30.sp,
-          ),
-          SizedBox(width: 12.w),
+          if (!live) Icon(controller.isCancelled ? Icons.cancel_outlined : controller.isDelivered ? Icons.check_circle_outline : Icons.hourglass_top_rounded, color: ColorsPath.white, size: 30.sp),
+          if (!live) SizedBox(width: 12.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,6 +97,7 @@ class OrderTrackingScreen extends GetView<OrderTrackingController> {
               ],
             ),
           ),
+          if (live) RidingScooter(height: 74.h, moving: riding),
         ],
       ),
     );

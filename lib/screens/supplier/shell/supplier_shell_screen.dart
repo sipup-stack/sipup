@@ -46,11 +46,12 @@ class SupplierShellScreen extends GetView<SupplierShellController> {
         child: Scaffold(
           body: IndexedStack(
             index: controller.currentIndex.value,
-            children: const [
-              SupplierDashboardScreen(),
-              SupplierOrdersScreen(),
-              SupplierProductsScreen(),
-              SupplierAccountScreen(),
+            children: [
+              // Only the open tab runs its animations.
+              TickerMode(enabled: controller.currentIndex.value == 0, child: const SupplierDashboardScreen()),
+              TickerMode(enabled: controller.currentIndex.value == 1, child: const SupplierOrdersScreen()),
+              TickerMode(enabled: controller.currentIndex.value == 2, child: const SupplierProductsScreen()),
+              TickerMode(enabled: controller.currentIndex.value == 3, child: const SupplierAccountScreen()),
             ],
           ),
           bottomNavigationBar: RoleBottomNav(

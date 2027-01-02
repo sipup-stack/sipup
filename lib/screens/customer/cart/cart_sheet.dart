@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/common_components/expandable_text/expandable_text.dart';
 import 'package:sipup_app/app/routes/app_routes.dart';
 import 'package:sipup_app/common_components/gradient_button/gradient_button.dart';
@@ -45,6 +46,7 @@ class CartSheet extends StatelessWidget {
         child: Obx(() {
           if (cart.isEmpty) {
             return MessageView(
+              art: Art.hero,
               icon: Icons.shopping_bag_outlined,
               title: 'Your cart is empty',
               message: 'Add water bottles to place an order.',
@@ -203,7 +205,7 @@ class CartSheet extends StatelessWidget {
                 ],
                 SizedBox(height: 10.h),
                 Text(
-                  'No login needed. Next: enter mobile number & address.',
+                  'Next: check your address and pay online.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 10.sp, color: ColorsPath.grey),
                 ),

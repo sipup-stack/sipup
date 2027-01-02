@@ -21,12 +21,15 @@ class KeyValueRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Width split label : value, by how long the value is.
+    final (labelFlex, valueFlex) = value.length <= 7 ? (3, 1) : value.length <= 14 ? (1, 1) : (2, 3);
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 4.h),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
+            flex: labelFlex,
             child: Text(
               label,
               style: TextStyle(
@@ -37,8 +40,8 @@ class KeyValueRow extends StatelessWidget {
             ),
           ),
           SizedBox(width: 10.w),
-          // Flexible: a long value (address, reference) wraps instead of overflowing.
-          Flexible(child: Text(
+          // Expanded: stays on the right edge; a long value wraps instead of overflowing.
+          Expanded(flex: valueFlex, child: Text(
             value,
             textAlign: TextAlign.right,
             style: TextStyle(

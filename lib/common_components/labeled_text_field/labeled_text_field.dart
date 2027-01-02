@@ -25,26 +25,17 @@ class FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Flexible(
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 11.5.sp,
-              fontWeight: FontWeight.w700,
-              color: ColorsPath.textPrimary,
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              text: text,
+              children: [
+                if (isRequired && !isOptional) const TextSpan(text: ' *', style: TextStyle(color: ColorsPath.error)),
+              ],
             ),
+            style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w700, color: ColorsPath.textPrimary),
           ),
         ),
-        if (isRequired && !isOptional)
-          Text(
-            ' *',
-            style: TextStyle(
-              color: ColorsPath.error,
-              fontSize: 12.sp,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        const Spacer(),
         if (trailing != null)
           trailing!
         else if (isOptional)

@@ -104,18 +104,24 @@ class AddToCartControl extends StatelessWidget {
     }
     return Material(
       key: const ValueKey('add'),
-      color: ColorsPath.primary,
-      shape: const CircleBorder(),
+      color: ColorsPath.pillBackground,
+      shape: StadiumBorder(side: BorderSide(color: ColorsPath.primary.withValues(alpha: 0.55), width: 1.2)),
       child: InkWell(
-        customBorder: const CircleBorder(),
+        customBorder: const StadiumBorder(),
         onTap: () {
           HapticFeedback.lightImpact();
           onAdd();
         },
-        child: SizedBox(
-          height: 32.w,
-          width: 32.w,
-          child: Icon(Icons.add, color: ColorsPath.white, size: 18.sp),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('ADD', style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w800, color: ColorsPath.primary)),
+              SizedBox(width: 2.w),
+              Icon(Icons.add_rounded, size: 15.sp, color: ColorsPath.primary),
+            ],
+          ),
         ),
       ),
     );

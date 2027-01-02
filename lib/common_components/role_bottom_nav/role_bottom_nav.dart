@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:sipup_app/utilities/colors_path/colors_path.dart';
@@ -12,6 +13,7 @@ class NavItem {
 }
 
 /// Bottom navigation used by every role shell (Customer / Supplier / Partner).
+/// The blue pill slides to the selected tab.
 class RoleBottomNav extends StatelessWidget {
   final List<NavItem> items;
   final int currentIndex;
@@ -29,23 +31,44 @@ class RoleBottomNav extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: ColorsPath.white,
-        border: const Border(top: BorderSide(color: ColorsPath.lightBorder)),
-        boxShadow: [
-          BoxShadow(
-            color: ColorsPath.primary.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, -3),
-          ),
-        ],
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
+        boxShadow: [BoxShadow(color: ColorsPath.navySurface.withValues(alpha: 0.09), blurRadius: 20, offset: const Offset(0, -5))],
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 6.h),
-          child: Row(
+          padding: EdgeInsets.fromLTRB(8.w, 7.h, 8.w, 5.h),
+          child: Stack(
             children: [
-              for (var i = 0; i < items.length; i++)
-                Expanded(child: _tab(items[i], i == currentIndex, () => onTap(i))),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 30.h,
+                child: AnimatedAlign(
+                duration: const Duration(milliseconds: 280),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment(items.length < 2 ? 0 : -1 + 2 * currentIndex / (items.length - 1), 0),
+                child: FractionallySizedBox(
+                  widthFactor: 1 / items.length,
+                  child: Center(
+                    child: Container(
+                      height: 30.h,
+                      width: 54.w,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(colors: [ColorsPath.primaryBlue, ColorsPath.aquaBlue]),
+                        borderRadius: BorderRadius.circular(20.r),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              ),
+              Row(
+                children: [
+                  for (var i = 0; i < items.length; i++) Expanded(child: _tab(items[i], i == currentIndex, () => onTap(i))),
+                ],
+              ),
             ],
           ),
         ),
@@ -54,23 +77,29 @@ class RoleBottomNav extends StatelessWidget {
   }
 
   Widget _tab(NavItem item, bool active, VoidCallback onTap) {
-    final color = active ? ColorsPath.primary : ColorsPath.hintText;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14.r),
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 4.h),
+    return Semantics(
+      button: true,
+      selected: active,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          if (!active) HapticFeedback.selectionClick();
+          onTap();
+        },
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 4.h),
-              decoration: BoxDecoration(
-                color: active ? ColorsPath.pillBackground : Colors.transparent,
-                borderRadius: BorderRadius.circular(20.r),
+            SizedBox(
+              height: 30.h,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: Icon(
+                  active ? item.activeIcon : item.icon,
+                  key: ValueKey(active),
+                  size: 21.sp,
+                  color: active ? ColorsPath.white : ColorsPath.hintText,
+                ),
               ),
-              child: Icon(active ? item.activeIcon : item.icon, size: 21.sp, color: color),
             ),
             SizedBox(height: 3.h),
             Text(
@@ -78,8 +107,8 @@ class RoleBottomNav extends StatelessWidget {
               maxLines: 1,
               style: TextStyle(
                 fontSize: 9.5.sp,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                color: color,
+                fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+                color: active ? ColorsPath.primary : ColorsPath.hintText,
               ),
             ),
           ],

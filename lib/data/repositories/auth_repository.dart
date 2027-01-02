@@ -11,7 +11,8 @@ class AuthRepository extends GetxService {
   AuthRepository(this._api);
   final ApiProvider _api;
 
-  /// Sends an OTP. Testing mode: the API returns it in [OtpRequest.otp].
+  /// Sends an OTP by SMS. Local testing (no SMS key on the server): the API
+  /// returns it in [OtpRequest.otp].
   ///
   /// Login ([isSignup] false) works only for a registered number of [role]:
   /// otherwise the API answers 404 "Account not found" and sends no OTP.

@@ -32,11 +32,12 @@ class PartnerShellScreen extends GetView<PartnerShellController> {
         child: Scaffold(
           body: IndexedStack(
             index: index,
-            children: const [
-              PartnerHomeScreen(),
-              PartnerEarningsScreen(),
-              PartnerHistoryScreen(),
-              PartnerAccountScreen(),
+            children: [
+              // Only the open tab runs its animations.
+              TickerMode(enabled: index == 0, child: const PartnerHomeScreen()),
+              TickerMode(enabled: index == 1, child: const PartnerEarningsScreen()),
+              TickerMode(enabled: index == 2, child: const PartnerHistoryScreen()),
+              TickerMode(enabled: index == 3, child: const PartnerAccountScreen()),
             ],
           ),
           bottomNavigationBar: RoleBottomNav(

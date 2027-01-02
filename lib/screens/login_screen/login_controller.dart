@@ -16,9 +16,6 @@ export 'package:sipup_app/data/models/user_role.dart';
 /// OTP-only login for every role: mobile number → OTP → role home.
 /// No password. Supplier / Partner without a profile go to their signup
 /// form; a profile under review opens the application status screen.
-///
-/// Testing mode: SMS is not live, the API returns the OTP and the sheet
-/// fills it in automatically.
 class LoginController extends GetxController {
   final formKey = GlobalKey<FormState>();
   final mobileController = TextEditingController();
@@ -26,13 +23,6 @@ class LoginController extends GetxController {
   final role = UserRole.customer.obs;
   final isMobileValid = false.obs;
   final isLoading = false.obs;
-
-  List<UserRole> get otherRoles =>
-      UserRole.values.where((r) => r != role.value).toList();
-
-  String get accountHeading => role.value == UserRole.customer
-      ? 'ARE YOU A BUSINESS OR PARTNER?'
-      : 'LOGIN TO ANOTHER ACCOUNT';
 
   String get createAccountPrefix {
     switch (role.value) {

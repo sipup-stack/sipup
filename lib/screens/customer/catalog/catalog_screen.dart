@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/common_components/app_header/app_header.dart';
 import 'package:sipup_app/common_components/app_scaffold/app_scaffold.dart';
 import 'package:sipup_app/common_components/banner_carousel/banner_carousel.dart';
@@ -144,6 +145,7 @@ class CatalogScreen extends GetView<CatalogController> {
     if (items.isEmpty) {
       return [
         MessageView(
+                art: Art.drop,
           icon: Icons.filter_alt_off_outlined,
           title: 'Nothing in this size',
           message: 'Try another size.',

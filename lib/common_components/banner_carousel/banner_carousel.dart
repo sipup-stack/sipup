@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import 'package:sipup_app/common_components/motion/motion.dart';
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/data/models/catalog_models.dart';
 import 'package:sipup_app/utilities/colors_path/colors_path.dart';
 
@@ -12,7 +14,7 @@ class BannerCarousel extends StatefulWidget {
   final ValueChanged<AppBanner>? onTap;
   final double height;
 
-  const BannerCarousel({super.key, required this.banners, this.onTap, this.height = 132});
+  const BannerCarousel({super.key, required this.banners, this.onTap, this.height = 150});
 
   @override
   State<BannerCarousel> createState() => _BannerCarouselState();
@@ -54,7 +56,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
             onPageChanged: (i) => setState(() => _index = i),
             itemBuilder: (_, i) => Padding(
               padding: EdgeInsets.only(right: 8.w),
-              child: _BannerCard(banner: widget.banners[i], onTap: widget.onTap),
+              child: Pressable(child: _BannerCard(banner: widget.banners[i], onTap: widget.onTap)),
             ),
           ),
         ),
@@ -88,6 +90,15 @@ class _BannerCard extends StatelessWidget {
 
   const _BannerCard({required this.banner, this.onTap});
 
+  /// Picture that fits what the banner opens.
+  String get _art {
+    final text = '${banner.link} ${banner.title}'.toLowerCase();
+    if (text.contains('subscription') || text.contains('20l') || text.contains('can ')) return Art.can;
+    if (text.contains('payout') || text.contains('stock') || text.contains('products') || text.contains('shop')) return Art.shop;
+    if (text.contains('min') || text.contains('deliver')) return Art.scooter;
+    return Art.hero;
+  }
+
   @override
   Widget build(BuildContext context) {
     final gradient = LinearGradient(colors: banner.colors.map(Color.new).toList());
@@ -111,11 +122,20 @@ class _BannerCard extends StatelessWidget {
                     ),
                   ),
                 ),
-              Positioned(
-                right: -18.w,
-                bottom: -22.h,
-                child: Icon(Icons.water_drop, size: 120.sp, color: ColorsPath.white.withValues(alpha: 0.13)),
-              ),
+              if (banner.image == null) ...[
+                Positioned(
+                  right: -30.w,
+                  top: -26.h,
+                  child: CircleAvatar(radius: 78.r, backgroundColor: ColorsPath.white.withValues(alpha: 0.12)),
+                ),
+                Positioned(
+                  right: 8.w,
+                  top: 12.h,
+                  bottom: 12.h,
+                  width: 102.w,
+                  child: Floating(distance: 6, child: ArtImage(_art)),
+                ),
+              ],
               Padding(
                 padding: EdgeInsets.all(16.w),
                 child: Column(
@@ -123,7 +143,7 @@ class _BannerCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     SizedBox(
-                      width: 220.w,
+                      width: 164.w,
                       child: Text(banner.title,
                           maxLines: 2,
                           style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: ColorsPath.white, height: 1.2)),
@@ -131,7 +151,7 @@ class _BannerCard extends StatelessWidget {
                     if (banner.subtitle.isNotEmpty) ...[
                       SizedBox(height: 4.h),
                       SizedBox(
-                        width: 220.w,
+                        width: 164.w,
                         child: Text(banner.subtitle,
                             maxLines: 2, style: TextStyle(fontSize: 11.sp, color: ColorsPath.white.withValues(alpha: 0.9))),
                       ),
@@ -208,7 +228,7 @@ class BrandChipsRow extends StatelessWidget {
                     child: b.logo != null
                         ? Image.network(b.logo!, fit: BoxFit.cover, errorBuilder: (_, _, _) => _initials(b, isSelected))
                         : b.isCategory
-                            ? Icon(Icons.propane_tank_outlined, size: 18.sp, color: isSelected ? ColorsPath.white : ColorsPath.primary)
+                            ? ArtImage(Art.can, height: 30.w)
                             : b.id == 'all'
                                 ? Icon(Icons.apps, size: 18.sp, color: isSelected ? ColorsPath.white : ColorsPath.primary)
                                 : _initials(b, isSelected),

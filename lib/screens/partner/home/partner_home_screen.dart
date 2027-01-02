@@ -2,15 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/common_components/app_card/app_card.dart';
 import 'package:sipup_app/common_components/app_header/app_header.dart';
 import 'package:sipup_app/common_components/app_scaffold/app_scaffold.dart';
 import 'package:sipup_app/common_components/gradient_button/gradient_button.dart';
-import 'package:sipup_app/common_components/info_note/info_note.dart';
 import 'package:sipup_app/common_components/notification_bell/notification_bell.dart';
 import 'package:sipup_app/common_components/section_title/section_title.dart';
 import 'package:sipup_app/common_components/state_view/state_view.dart';
-import 'package:sipup_app/common_components/status_badge/status_badge.dart';
 import 'package:sipup_app/core/utils/formatters.dart';
 import 'package:sipup_app/core/utils/view_state.dart';
 import 'package:sipup_app/data/models/partner_models.dart';
@@ -96,18 +95,14 @@ class PartnerHomeScreen extends GetView<PartnerHomeController> {
         for (final order in queue) PartnerOrderCard(order: order, showStatus: true),
       ],
       if (active == null && queue.isEmpty && requests.isEmpty)
-        online
-            ? InfoNote(
-                'No request right now. SipUp sends requests for orders in pincode ${controller.homePincode}. '
-                'Keep notifications on: the request rings even when the app is closed.',
-                tone: BadgeTone.neutral,
-                icon: Icons.hourglass_empty_rounded,
-              )
-            : const InfoNote(
-                'You are offline. Go online to get delivery requests.',
-                tone: BadgeTone.warning,
-                icon: Icons.power_settings_new,
-              ),
+        MessageView(
+          icon: Icons.hourglass_empty_rounded,
+          art: online ? Art.pin : Art.scooter,
+          title: online ? 'Waiting for a request' : 'You are offline',
+          message: online
+              ? 'SipUp sends requests for orders in pincode ${controller.homePincode}. Keep notifications on: the request rings even when the app is closed.'
+              : 'Go online to get delivery requests.',
+        ),
       SizedBox(height: 12.h),
     ];
   }
@@ -119,20 +114,8 @@ class PartnerHomeScreen extends GetView<PartnerHomeController> {
       borderColor: Colors.transparent,
       child: Row(
         children: [
-          Container(
-            height: 44.w,
-            width: 44.w,
-            decoration: BoxDecoration(
-              color: ColorsPath.white.withValues(alpha: 0.18),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              online ? Icons.delivery_dining : Icons.delivery_dining_outlined,
-              color: ColorsPath.white,
-              size: 22.sp,
-            ),
-          ),
-          SizedBox(width: 12.w),
+          RidingScooter(height: 58.h, moving: online),
+          SizedBox(width: 8.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

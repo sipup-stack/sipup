@@ -13,7 +13,7 @@ import 'package:sipup_app/common_components/gradient_button/gradient_button.dart
 import 'package:sipup_app/common_components/info_note/info_note.dart';
 import 'package:sipup_app/common_components/section_title/section_title.dart';
 import 'package:sipup_app/common_components/step_progress/step_progress.dart';
-import 'package:sipup_app/common_components/app_logo/app_logo.dart';
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/common_components/labeled_text_field/labeled_text_field.dart';
 import 'package:sipup_app/common_components/status_badge/status_badge.dart';
 import 'package:sipup_app/common_components/terms_checkbox/terms_checkbox.dart';
@@ -52,7 +52,7 @@ class SupplierSignUpScreen extends GetView<SupplierSignUpController> {
             children: [
               if (step == 0)
                 GradientButton(
-                  text: 'Account verification · Continue to shop verification',
+                  text: 'Continue to shop details',
                   height: 49,
                   onPressed: controller.next,
                 )
@@ -64,7 +64,7 @@ class SupplierSignUpScreen extends GetView<SupplierSignUpController> {
                   onPressed: controller.submit,
                 ),
               const FootnoteText(
-                '100% Certified Pure Drinking Water Delivered Swiftly',
+                'SipUp checks every shop before it goes live',
                 icon: Icons.verified,
               ),
             ],
@@ -99,7 +99,7 @@ class SupplierSignUpScreen extends GetView<SupplierSignUpController> {
       padding: EdgeInsets.all(17.w),
       child: Row(
         children: [
-          AppLogo(width: 62.w, height: 62.w),
+          ArtImage(Art.shop, width: 84.w),
           SizedBox(width: 13.w),
           Expanded(
             child: Column(
@@ -118,7 +118,7 @@ class SupplierSignUpScreen extends GetView<SupplierSignUpController> {
                 ),
                 SizedBox(height: 5.h),
                 Text(
-                  'Get orders from customers within 1–2 km. 1st month FREE, '
+                  'Get orders from customers near you. 1st month FREE, '
                   'then ₹${AppConstants.supplierMonthlyPlan}/month.',
                   style: TextStyle(color: ColorsPath.hygieneText, fontSize: 11.sp, height: 1.4),
                 ),

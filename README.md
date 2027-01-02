@@ -40,7 +40,8 @@ supplier `9988877665`, delivery partners `9876501234` / `9876501235` (pincode 49
 a delivery request to the partners of that pincode, the partner finds the door by address,
 landmark and a call. The `geolocator` package and all location permissions are removed. The
 pincode autofill (city / state / areas) uses the free India Post API.
-SMS is not live: the API returns the OTP and the OTP sheet fills it in.
+The OTP comes by SMS (DiOTP key in the API `.env`). Without a key, in local testing only, the API
+returns the OTP and the OTP sheet fills it in.
 
 > Font: the design uses **Poppins**. Put the TTFs in `assets/fonts/` and
 > un-comment the `fonts:` block in `pubspec.yaml` (instructions there).

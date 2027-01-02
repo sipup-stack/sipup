@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:sipup_app/common_components/motion/motion.dart';
@@ -18,6 +19,10 @@ class AppScaffold extends StatelessWidget {
   final Color backgroundColor;
   final Widget? floating;
 
+  /// The header paints behind the status bar (light icons) and adds the top
+  /// padding itself.
+  final bool headerBehindStatusBar;
+
   const AppScaffold({
     super.key,
     this.header,
@@ -28,6 +33,7 @@ class AppScaffold extends StatelessWidget {
     this.padding,
     this.backgroundColor = ColorsPath.background,
     this.floating,
+    this.headerBehindStatusBar = false,
   });
 
   @override
@@ -51,10 +57,11 @@ class AppScaffold extends StatelessWidget {
       body = RefreshIndicator(onRefresh: onRefresh!, child: body);
     }
 
-    return Scaffold(
+    final page = Scaffold(
       backgroundColor: backgroundColor,
       resizeToAvoidBottomInset: true,
       body: SafeArea(
+        top: !headerBehindStatusBar,
         bottom: bottomBar == null,
         child: Column(
           children: [
@@ -73,6 +80,10 @@ class AppScaffold extends StatelessWidget {
         ),
       ),
       bottomNavigationBar: bottomBar,
+    );
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: headerBehindStatusBar ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: page,
     );
   }
 

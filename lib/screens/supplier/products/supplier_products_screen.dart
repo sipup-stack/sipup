@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/app/routes/app_routes.dart';
 import 'package:sipup_app/common_components/app_card/app_card.dart';
 import 'package:sipup_app/common_components/app_header/app_header.dart';
@@ -10,7 +11,6 @@ import 'package:sipup_app/common_components/choice_chips/choice_chips.dart';
 import 'package:sipup_app/common_components/state_view/state_view.dart';
 import 'package:sipup_app/common_components/status_badge/status_badge.dart';
 import 'package:sipup_app/common_components/stock_editor/stock_editor.dart';
-import 'package:sipup_app/common_components/water_art/water_art.dart';
 import 'package:sipup_app/core/utils/formatters.dart';
 import 'package:sipup_app/data/models/supplier_models.dart';
 import 'package:sipup_app/screens/supplier/products/add_product_sheet.dart';
@@ -55,6 +55,7 @@ class SupplierProductsScreen extends GetView<SupplierProductsController> {
           ),
           if (items.isEmpty)
             MessageView(
+                art: Art.hero,
               icon: Icons.inventory_2_outlined,
               title: controller.filterIndex.value == 0 ? 'No products yet' : 'Nothing here',
               message: 'Add the water bottles and cans you sell. Customers within 2 km will see them.',
@@ -156,6 +157,6 @@ class _ProductCard extends StatelessWidget {
   Widget _art(SupplierProduct p) => Container(
         color: ColorsPath.pillBackground,
         alignment: Alignment.center,
-        child: p.isCan ? WaterCanArt(height: 40.w) : WaterBottleArt(height: 40.w),
+        child: ArtImage(p.isCan ? Art.can : Art.bottles[Art.variantOf(p.brand)], height: 46.w),
       );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/common_components/expandable_text/expandable_text.dart';
 import 'package:sipup_app/common_components/app_card/app_card.dart';
 import 'package:sipup_app/common_components/app_logo/app_logo.dart';
@@ -11,7 +12,6 @@ import 'package:sipup_app/common_components/notification_bell/notification_bell.
 import 'package:sipup_app/common_components/section_title/section_title.dart';
 import 'package:sipup_app/common_components/state_view/state_view.dart';
 import 'package:sipup_app/common_components/status_badge/status_badge.dart';
-import 'package:sipup_app/common_components/water_art/water_art.dart';
 import 'package:sipup_app/core/utils/formatters.dart';
 import 'package:sipup_app/core/utils/view_state.dart';
 import 'package:sipup_app/data/models/customer_order.dart';
@@ -35,7 +35,8 @@ class CustomerHomeScreen extends GetView<CustomerHomeController> {
   Widget build(BuildContext context) {
     return Obx(
       () => AppScaffold(
-        header: _header(),
+        header: _header(context),
+        headerBehindStatusBar: true,
         onRefresh: controller.refreshAll,
         floating: const CartSummaryBar(),
         children: [
@@ -59,12 +60,25 @@ class CustomerHomeScreen extends GetView<CustomerHomeController> {
   // App bar: logo, deliver-to (tap → address sheet), bell
   // ---------------------------------------------------------------------------
 
-  Widget _header() {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
-      child: Row(
+  Widget _header(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF0B4FD0), ColorsPath.primaryBlue, ColorsPath.aquaBlue]),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(24.r)),
+      ),
+      padding: EdgeInsets.fromLTRB(16.w, MediaQuery.paddingOf(context).top + 10.h, 16.w, 14.h),
+      child: Column(children: [_locationRow(), SizedBox(height: 12.h), _searchBox()]),
+    );
+  }
+
+  Widget _locationRow() {
+    return Row(
         children: [
-          AppLogo(width: 38.w, height: 38.w),
+          Container(
+            padding: EdgeInsets.all(4.w),
+            decoration: BoxDecoration(color: ColorsPath.white, borderRadius: BorderRadius.circular(12.r)),
+            child: AppLogo(width: 32.w, height: 32.w),
+          ),
           SizedBox(width: 10.w),
           Expanded(
             child: InkWell(
@@ -81,24 +95,24 @@ class CustomerHomeScreen extends GetView<CustomerHomeController> {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.location_on, size: 15.sp, color: ColorsPath.primary),
+                        Icon(Icons.location_on, size: 15.sp, color: ColorsPath.white),
                         SizedBox(width: 2.w),
                         Flexible(
                           child: Text(
                             controller.locationTitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: ColorsPath.textPrimary),
+                            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: ColorsPath.white),
                           ),
                         ),
-                        Icon(Icons.keyboard_arrow_down, size: 18.sp, color: ColorsPath.textPrimary),
+                        Icon(Icons.keyboard_arrow_down, size: 18.sp, color: ColorsPath.white),
                       ],
                     ),
                     Text(
                       controller.locationLine,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 10.5.sp, color: ColorsPath.grey),
+                      style: TextStyle(fontSize: 10.5.sp, color: ColorsPath.white.withValues(alpha: 0.88)),
                     ),
                   ],
                 );
@@ -107,7 +121,6 @@ class CustomerHomeScreen extends GetView<CustomerHomeController> {
           ),
           const NotificationBell(),
         ],
-      ),
     );
   }
 
@@ -207,9 +220,9 @@ class CustomerHomeScreen extends GetView<CustomerHomeController> {
     final noAddress = SessionService.to.addresses.isEmpty;
 
     return [
-      _searchBox(),
       if (active != null) _activeOrderStrip(active),
       if (controller.banners.isNotEmpty) BannerCarousel(banners: controller.banners, onTap: controller.openBanner),
+      _promises(),
       if (noAddress) _addAddressCard(),
       if (controller.brands.isNotEmpty) ...[
         SectionTitle('Shop by brand', actionText: 'See all', onAction: controller.openCatalog),
@@ -224,6 +237,7 @@ class CustomerHomeScreen extends GetView<CustomerHomeController> {
       if (controller.products.isEmpty)
         MessageView(
           icon: Icons.water_drop_outlined,
+          art: Art.pin,
           title: 'No water nearby yet',
           message: controller.serviceability.value.message.isEmpty
               ? 'We are adding shops in your area. Please check back soon.'
@@ -247,7 +261,7 @@ class CustomerHomeScreen extends GetView<CustomerHomeController> {
         _subscriptionBanner()
       else
         SizedBox(
-          height: 186.h,
+          height: 170.h,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: controller.suppliers.length,
@@ -267,16 +281,42 @@ class CustomerHomeScreen extends GetView<CustomerHomeController> {
         decoration: BoxDecoration(
           color: ColorsPath.white,
           borderRadius: BorderRadius.circular(30.r),
-          border: Border.all(color: ColorsPath.border),
+          boxShadow: [BoxShadow(color: ColorsPath.navySurface.withValues(alpha: 0.14), blurRadius: 14, offset: const Offset(0, 5))],
         ),
         child: Row(
           children: [
-            Icon(Icons.search, color: ColorsPath.grey, size: 20.sp),
+            Icon(Icons.search, color: ColorsPath.primary, size: 20.sp),
             SizedBox(width: 10.w),
             Text('Search water, brand or shop', style: TextStyle(fontSize: 12.sp, color: ColorsPath.hintText)),
           ],
         ),
       ),
+    );
+  }
+
+  /// What every order comes with.
+  Widget _promises() {
+    Widget item(IconData icon, String text, Color color, Color tint) => Expanded(
+          child: Container(
+            padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 4.w),
+            decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(16.r)),
+            child: Column(
+              children: [
+                Icon(icon, size: 20.sp, color: color),
+                SizedBox(height: 4.h),
+                Text(text, textAlign: TextAlign.center, style: TextStyle(fontSize: 10.sp, height: 1.25, fontWeight: FontWeight.w700, color: ColorsPath.textPrimary)),
+              ],
+            ),
+          ),
+        );
+    return Row(
+      children: [
+        item(Icons.verified_user_outlined, 'Verified\nshops', ColorsPath.statusGreen, ColorsPath.statusGreenBackground),
+        SizedBox(width: 8.w),
+        item(Icons.water_drop_outlined, 'Sealed\nbottles', ColorsPath.primary, ColorsPath.pillBackground),
+        SizedBox(width: 8.w),
+        item(Icons.bolt_rounded, 'Fast\ndelivery', ColorsPath.warningText, ColorsPath.warningBackground),
+      ],
     );
   }
 
@@ -325,7 +365,7 @@ class CustomerHomeScreen extends GetView<CustomerHomeController> {
                   children: [
                     Text('Order #${order.id}',
                         style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: ColorsPath.textPrimary)),
-                    Text('${order.status.label} · tap to see the status',
+                    Text('${order.statusLabel} · tap to see the status',
                         style: TextStyle(fontSize: 10.5.sp, color: ColorsPath.grey)),
                   ],
                 ),
@@ -364,7 +404,7 @@ class CustomerHomeScreen extends GetView<CustomerHomeController> {
             width: 44.w,
             decoration: BoxDecoration(color: ColorsPath.pillBackground, borderRadius: BorderRadius.circular(12.r)),
             alignment: Alignment.center,
-            child: WaterBottleArt(height: 32.w),
+            child: ArtImage(Art.bottles.first, height: 38.w),
           ),
           SizedBox(width: 12.w),
           Expanded(
@@ -414,7 +454,7 @@ class CustomerHomeScreen extends GetView<CustomerHomeController> {
             ),
           ),
           SizedBox(width: 10.w),
-          WaterCanArt(height: 72.h),
+          Floating(distance: 5, child: ArtImage(Art.can, height: 96.h)),
         ],
       ),
     );

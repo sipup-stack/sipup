@@ -120,7 +120,7 @@ class _DeliveryRequestSheetState extends State<DeliveryRequestSheet> {
                 padding: EdgeInsets.fromLTRB(18.w, 14.h, 18.w, 6.h),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   _stop(Icons.storefront, ColorsPath.navySurface, 'Pick up', r.shopName.isEmpty ? 'Shop' : r.shopName, r.shopAddress),
-                  Padding(padding: EdgeInsets.only(left: 15.w), child: Container(height: 14.h, width: 2, color: ColorsPath.border)),
+                  Align(alignment: Alignment.centerLeft, child: Container(margin: EdgeInsets.only(left: 15.w), height: 14.h, width: 2, color: ColorsPath.border)),
                   _stop(
                     Icons.location_on,
                     ColorsPath.error,

@@ -2,6 +2,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/core/services/session_service.dart';
 import 'package:sipup_app/common_components/app_logo/app_logo.dart';
 import 'package:sipup_app/utilities/colors_path/colors_path.dart';
@@ -128,6 +129,7 @@ class _SipUpSplashScreenState extends State<SipUpSplashScreen>
     if (!_logoPrecached) {
       _logoPrecached = true;
       AppLogo.precache(context);
+      Art.precache(context);
     }
   }
 
@@ -184,7 +186,7 @@ class _SipUpSplashScreenState extends State<SipUpSplashScreen>
             Column(
               children: [
 
-                const Spacer(flex: 3),
+                const Spacer(flex: 2),
 
                 // Logo Animation
                 AnimatedBuilder(
@@ -198,7 +200,7 @@ class _SipUpSplashScreenState extends State<SipUpSplashScreen>
                       ),
                     );
                   },
-                  child: const AppLogo(width: 180, height: 180),
+                  child: const AppLogo(width: 140, height: 140),
                 ),
 
                 const SizedBox(height: 20),
@@ -261,7 +263,17 @@ class _SipUpSplashScreenState extends State<SipUpSplashScreen>
                   ),
                 ),
 
-                const Spacer(flex: 4),
+                // Bottles and can slide up under the slogan.
+                Expanded(
+                  flex: 9,
+                  child: SlideTransition(
+                    position: _taglineSlide,
+                    child: FadeTransition(
+                      opacity: _taglineFade,
+                      child: const Padding(padding: EdgeInsets.fromLTRB(24, 18, 24, 18), child: Floating(child: ArtImage(Art.hero))),
+                    ),
+                  ),
+                ),
 
                 // Progress Bar
                 
@@ -320,7 +332,7 @@ AnimatedBuilder(
                       ),
                       SizedBox(width: 6),
                       Text(
-                        '100% HYGIENIC • FSSAI CERTIFIED',
+                        'SEALED WATER • VERIFIED SHOPS',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/common_components/app_card/app_card.dart';
 import 'package:sipup_app/common_components/app_header/app_header.dart';
 import 'package:sipup_app/common_components/app_list_tile/app_list_tile.dart';
@@ -13,7 +14,6 @@ import 'package:sipup_app/common_components/notification_bell/notification_bell.
 import 'package:sipup_app/common_components/section_title/section_title.dart';
 import 'package:sipup_app/common_components/state_view/state_view.dart';
 import 'package:sipup_app/common_components/status_badge/status_badge.dart';
-import 'package:sipup_app/common_components/water_art/water_art.dart';
 import 'package:sipup_app/core/utils/formatters.dart';
 import 'package:sipup_app/data/models/subscription.dart';
 import 'package:sipup_app/screens/customer/subscription/my_subscription_controller.dart';
@@ -44,6 +44,7 @@ class MySubscriptionScreen extends GetView<MySubscriptionController> {
   List<Widget> _empty() {
     return [
       MessageView(
+                art: Art.can,
         icon: Icons.autorenew,
         title: 'No active subscription',
         message:
@@ -205,8 +206,8 @@ class MySubscriptionScreen extends GetView<MySubscriptionController> {
           Row(
             children: [
               sub.canType == CanType.can20L
-                  ? WaterCanArt(height: 58.h)
-                  : WaterBottleArt(height: 58.h, color: ColorsPath.white),
+                  ? ArtImage(Art.can, height: 64.h)
+                  : ArtImage(Art.bottles.first, height: 64.h),
               SizedBox(width: 14.w),
               Expanded(
                 child: Column(

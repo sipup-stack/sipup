@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/common_components/app_card/app_card.dart';
 import 'package:sipup_app/common_components/app_scaffold/app_scaffold.dart';
 import 'package:sipup_app/common_components/banner_carousel/banner_carousel.dart';
@@ -51,6 +52,7 @@ class SupplierDashboardScreen extends GetView<SupplierDashboardController> {
                 ),
                 if (repo.newOrders.isEmpty)
                   const MessageView(
+                art: Art.shop,
                     icon: Icons.inbox_outlined,
                     title: 'No new orders right now',
                     message: 'New orders appear here instantly with a notification.',
@@ -151,13 +153,11 @@ class SupplierDashboardScreen extends GetView<SupplierDashboardController> {
   }
 
   Widget _todayCard(SupplierDashboard d) {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [ColorsPath.primaryBlue, ColorsPath.aquaBlue]),
-        borderRadius: BorderRadius.circular(22.r),
-      ),
-      child: Row(
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22.r),
+      child: WaterBackdrop(
+      waves: false,
+      child: Padding(padding: EdgeInsets.all(16.w), child: Row(
         children: [
           Expanded(
             child: Column(
@@ -180,7 +180,7 @@ class SupplierDashboardScreen extends GetView<SupplierDashboardController> {
             ],
           ),
         ],
-      ),
+      ))),
     );
   }
 
@@ -203,7 +203,7 @@ class SupplierDashboardScreen extends GetView<SupplierDashboardController> {
       padding: EdgeInsets.zero,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: tiles.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 8.h, crossAxisSpacing: 8.w, mainAxisExtent: 86.h),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 8.h, crossAxisSpacing: 8.w, mainAxisExtent: 92.h),
       itemBuilder: (_, i) {
         final t = tiles[i];
         return AppCard(
@@ -214,7 +214,11 @@ class SupplierDashboardScreen extends GetView<SupplierDashboardController> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(t.icon, size: 18.sp, color: t.color),
+              Container(
+                padding: EdgeInsets.all(5.w),
+                decoration: BoxDecoration(color: t.color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(9.r)),
+                child: Icon(t.icon, size: 16.sp, color: t.color),
+              ),
               FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(t.value, maxLines: 1, style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: ColorsPath.textPrimary))),
               FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(t.label, maxLines: 1, style: TextStyle(fontSize: 9.5.sp, color: ColorsPath.grey, fontWeight: FontWeight.w600))),
             ],

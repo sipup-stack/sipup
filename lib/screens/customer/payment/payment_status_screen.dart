@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/common_components/app_card/app_card.dart';
 import 'package:sipup_app/common_components/gradient_button/gradient_button.dart';
 import 'package:sipup_app/common_components/info_note/info_note.dart';
@@ -35,7 +36,8 @@ class PaymentStatusScreen extends GetView<PaymentStatusController> {
             final info = controller.successInfo.value;
             final busy = controller.isBusy.value;
 
-            return SingleChildScrollView(
+            return Stack(children: [
+              SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(20.w, 40.h, 20.w, 24.h),
               child: Column(
                 children: [
@@ -94,7 +96,9 @@ class PaymentStatusScreen extends GetView<PaymentStatusController> {
                   ..._actions(status, info, busy),
                 ],
               ),
-            );
+            ),
+              if (status == PaymentResult.success) const Positioned.fill(child: Confetti()),
+            ]);
           }),
         ),
       ),

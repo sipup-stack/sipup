@@ -5,17 +5,24 @@ import 'package:sipup_app/data/models/user_role.dart';
 /// `POST /auth/send-otp` → data. SMS is not live yet, so the API returns the OTP.
 class OtpRequest {
   final String mobile;
+  /// Only in local testing (no SMS key on the server).
   final String? otp;
+  final int length;
   final int expiresInSeconds;
 
-  const OtpRequest({required this.mobile, this.otp, this.expiresInSeconds = 300});
+  /// Seconds until a new OTP can be asked for.
+  final int resendInSeconds;
+
+  const OtpRequest({required this.mobile, this.otp, this.length = 6, this.expiresInSeconds = 300, this.resendInSeconds = 30});
 
   factory OtpRequest.fromJson(dynamic json) {
     final j = Json.map(json);
     return OtpRequest(
       mobile: Json.string(j['mobile']),
       otp: Json.stringOrNull(j['otp']),
+      length: Json.integer(j['otpLength'], 6),
       expiresInSeconds: Json.integer(j['expiresInSeconds'], 300),
+      resendInSeconds: Json.integer(j['resendInSeconds'], 30),
     );
   }
 }

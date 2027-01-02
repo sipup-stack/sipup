@@ -1,5 +1,15 @@
 # Changelog
 
+## 2 Jan 2027 – New look, own 3D pictures, SMS OTP
+
+Needs the API of the same day.
+
+- **SMS OTP** (DiOTP through the API): new OTP sheet with the phone keyboard, checks by itself on the last digit, resend after 30 s. 4 or 6 digits, as the server says.
+- **Pictures** in `assets/images/art` (bottles, 20L can, scooter, shop, pin): made for SipUp, no licence needed. Products without a shop photo show a bottle sized like the real one. Code: `common_components/art`.
+- **New look**: login with a role picker and moving water, home header with search, product cards with an ADD button, banners with pictures, bottom menu with a sliding pill, supplier and partner home, order tracking with a riding scooter, splash, signup, empty screens, confetti after payment. Animations follow the phone's "Remove animations" setting.
+- **Poppins** font is now in the app (`assets/fonts`).
+- Fixes: the build stopped on a fresh `git clone` because `pubspec.yaml` listed the empty `assets/icons/` folder; values in bill rows sit on the right edge again; no delivery code on unpaid orders; grey bar in the partner's request pop-up; old "FSSAI certified" and "No login needed" texts removed.
+
 ## 24 Dec 2026 (night) – Client list: app part
 
 Needs the 24 Dec API (`sipup_api.zip` of the same day).

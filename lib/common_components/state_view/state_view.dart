@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/common_components/gradient_button/gradient_button.dart';
 import 'package:sipup_app/common_components/motion/motion.dart';
 import 'package:sipup_app/core/utils/view_state.dart';
@@ -16,6 +17,7 @@ class StateView extends StatelessWidget {
   final String emptyMessage;
   final IconData emptyIcon;
   final String? emptyActionText;
+  final String? emptyArt;
   final VoidCallback? onEmptyAction;
 
   const StateView({
@@ -28,6 +30,7 @@ class StateView extends StatelessWidget {
     this.emptyMessage = '',
     this.emptyIcon = Icons.inbox_outlined,
     this.emptyActionText,
+    this.emptyArt,
     this.onEmptyAction,
   });
 
@@ -48,6 +51,7 @@ class StateView extends StatelessWidget {
       case ViewState.empty:
         return MessageView(
           icon: emptyIcon,
+          art: emptyArt,
           title: emptyTitle,
           message: emptyMessage,
           actionText: emptyActionText,
@@ -80,6 +84,9 @@ class MessageView extends StatelessWidget {
   final VoidCallback? onAction;
   final Color tone;
 
+  /// Picture from [Art] shown instead of the icon.
+  final String? art;
+
   const MessageView({
     super.key,
     required this.icon,
@@ -88,16 +95,17 @@ class MessageView extends StatelessWidget {
     this.actionText,
     this.onAction,
     this.tone = ColorsPath.primary,
+    this.art,
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 40.h),
+      padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 28.h),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
+          if (art != null) Floating(child: ArtImage(art!, height: 118.h)) else Container(
             height: 72.w,
             width: 72.w,
             decoration: BoxDecoration(

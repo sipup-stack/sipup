@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/common_components/app_header/app_header.dart';
 import 'package:sipup_app/common_components/app_scaffold/app_scaffold.dart';
 import 'package:sipup_app/common_components/gradient_button/gradient_button.dart';
@@ -27,6 +28,7 @@ class SavedAddressesScreen extends StatelessWidget {
         Obx(() {
           if (session.addresses.isEmpty) {
             return MessageView(
+                art: Art.pin,
               icon: Icons.location_off_outlined,
               title: 'No saved address',
               message: 'Add your home or office to order in seconds.',

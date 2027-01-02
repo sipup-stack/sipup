@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/app/routes/app_routes.dart';
 import 'package:sipup_app/common_components/motion/motion.dart';
 import 'package:sipup_app/common_components/quantity_stepper/quantity_stepper.dart';
-import 'package:sipup_app/common_components/water_art/water_art.dart';
 import 'package:sipup_app/core/utils/formatters.dart';
 import 'package:sipup_app/data/models/product.dart';
 import 'package:sipup_app/screens/customer/cart/cart_controller.dart';
@@ -14,7 +14,8 @@ import 'package:sipup_app/utilities/colors_path/colors_path.dart';
 /// Shared photo animation: product card → product detail.
 String productHeroTag(Product product) => 'product-${product.id}';
 
-/// Product photo (from the shop) or the light-blue bottle / can art.
+/// Product photo from the shop, or SipUp's own bottle / can picture (bottle
+/// size follows the real size, cap colour follows the brand).
 class ProductArtBox extends StatelessWidget {
   final Product product;
   final double height;
@@ -25,12 +26,12 @@ class ProductArtBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final art = Container(
+    final art = ProductPicture(
+      brand: product.brand,
+      sizeMl: product.sizeMl,
+      isCan: product.isCan,
       height: height.h,
       width: width?.w ?? double.infinity,
-      color: ColorsPath.pillBackground,
-      alignment: Alignment.center,
-      child: product.isCan ? WaterCanArt(height: (height * 0.72).h) : WaterBottleArt(height: (height * 0.72).h),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius.r),
@@ -44,6 +45,62 @@ class ProductArtBox extends StatelessWidget {
               errorBuilder: (_, _, _) => art,
               loadingBuilder: (_, child, progress) => progress == null ? child : art,
             ),
+    );
+  }
+}
+
+/// Bottle / can standing on a soft coloured background. Sizes in final pixels.
+class ProductPicture extends StatelessWidget {
+  final String brand;
+  final int sizeMl;
+  final bool isCan;
+  final double height;
+  final double width;
+
+  const ProductPicture({super.key, required this.brand, required this.sizeMl, required this.isCan, required this.height, required this.width});
+
+  static const _tints = [
+    [Color(0xFFEFF6FF), Color(0xFFCFE4FF)],
+    [Color(0xFFEDFBF8), Color(0xFFC9F0E8)],
+    [Color(0xFFF3F1FF), Color(0xFFDDD8FF)],
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final variant = isCan ? 0 : Art.variantOf(brand);
+    final scale = isCan
+        ? 0.84
+        : sizeMl <= 350
+            ? 0.66
+            : sizeMl <= 600
+                ? 0.74
+                : sizeMl <= 1200
+                    ? 0.84
+                    : 0.9;
+    final picture = height * scale;
+    return Container(
+      height: height,
+      width: width,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: _tints[variant]),
+      ),
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        children: [
+          Positioned(
+            bottom: height * 0.035,
+            child: Container(
+              height: height * 0.05,
+              width: picture * (isCan ? 0.62 : 0.40),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(height),
+                boxShadow: [BoxShadow(color: ColorsPath.navySurface.withValues(alpha: 0.28), blurRadius: height * 0.06)],
+              ),
+            ),
+          ),
+          Padding(padding: EdgeInsets.only(bottom: height * 0.05), child: ArtImage(isCan ? Art.can : Art.bottles[variant], height: picture)),
+        ],
+      ),
     );
   }
 }
@@ -101,22 +158,22 @@ class ProductTile extends StatelessWidget {
         onTap: () => Get.toNamed(Routes.productDetail, arguments: product),
         child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: EdgeInsets.all(9.w),
+        padding: EdgeInsets.all(7.w),
         decoration: BoxDecoration(
           color: ColorsPath.white,
-          borderRadius: BorderRadius.circular(18.r),
+          borderRadius: BorderRadius.circular(20.r),
           border: Border.all(
             color: added ? ColorsPath.primary : ColorsPath.border.withValues(alpha: 0.6),
             width: added ? 1.5 : 1,
           ),
-          boxShadow: [BoxShadow(color: ColorsPath.primary.withValues(alpha: 0.04), blurRadius: 12, offset: const Offset(0, 4))],
+          boxShadow: [BoxShadow(color: ColorsPath.navySurface.withValues(alpha: 0.06), blurRadius: 16, offset: const Offset(0, 6))],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Stack(
               children: [
-                Opacity(opacity: closed ? 0.45 : 1, child: Hero(tag: productHeroTag(product), child: ProductArtBox(product: product, height: 86))),
+                Opacity(opacity: closed ? 0.45 : 1, child: Hero(tag: productHeroTag(product), child: ProductArtBox(product: product, height: 112, radius: 15))),
                 Positioned(top: 6, left: 6, child: RatingChip(rating: product.rating, count: product.ratingCount, dense: true)),
                 if (product.discountPercent != null)
                   Positioned(
@@ -124,7 +181,7 @@ class ProductTile extends StatelessWidget {
                     right: 6,
                     child: Container(
                       padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
-                      decoration: BoxDecoration(color: ColorsPath.primary, borderRadius: BorderRadius.circular(6.r)),
+                      decoration: BoxDecoration(color: ColorsPath.warningText, borderRadius: BorderRadius.circular(6.r)),
                       child: Text('${product.discountPercent}% OFF', style: TextStyle(fontSize: 8.5.sp, fontWeight: FontWeight.w800, color: ColorsPath.white)),
                     ),
                   ),
@@ -221,7 +278,7 @@ class ProductGrid extends StatelessWidget {
             crossAxisCount: columns,
             crossAxisSpacing: 10.w,
             mainAxisSpacing: 10.h,
-            mainAxisExtent: 232.h,
+            mainAxisExtent: 218.h,
           ),
           itemBuilder: (_, index) => ProductTile(product: products[index]),
         );

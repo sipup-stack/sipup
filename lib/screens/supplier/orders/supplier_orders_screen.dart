@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/common_components/app_header/app_header.dart';
 import 'package:sipup_app/common_components/app_scaffold/app_scaffold.dart';
 import 'package:sipup_app/common_components/choice_chips/choice_chips.dart';
@@ -47,6 +48,7 @@ class SupplierOrdersScreen extends GetView<SupplierOrdersController> {
           ),
           if (orders.isEmpty)
             MessageView(
+                art: Art.shop,
               icon: Icons.receipt_long_outlined,
               title: controller.emptyTitle,
               message: 'Orders from customers within 1–2 km of your shop appear here.',

@@ -1,189 +1,203 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
-import 'package:sipup_app/common_components/custom_footer/custom_footer.dart';
+import 'package:sipup_app/common_components/app_logo/app_logo.dart';
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/common_components/gradient_button/gradient_button.dart';
 import 'package:sipup_app/common_components/labeled_text_field/labeled_text_field.dart';
-import 'package:sipup_app/common_components/app_logo/app_logo.dart';
-import 'package:sipup_app/common_components/status_badge/status_badge.dart';
+import 'package:sipup_app/common_components/motion/motion.dart';
 import 'package:sipup_app/screens/login_screen/login_controller.dart';
 import 'package:sipup_app/utilities/colors_path/colors_path.dart';
 
-/// Role-based login (Customer / Supplier / Delivery Partner).
-/// OTP-only (no password). State lives in [LoginController].
+/// Role-based login (Customer / Supplier / Delivery Partner): picture of the
+/// role on a moving water background, role picker, mobile number → OTP by SMS.
+/// State lives in [LoginController].
 class LoginScreen extends GetView<LoginController> {
   const LoginScreen({super.key});
 
+  static String artOf(UserRole role) => switch (role) {
+        UserRole.customer => Art.hero,
+        UserRole.supplier => Art.shop,
+        UserRole.deliveryPartner => Art.scooter,
+      };
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: ColorsPath.background,
-      resizeToAvoidBottomInset: true,
-      body: SafeArea(
-        child: Container(
-          width: double.infinity,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [ColorsPath.white, ColorsPath.backgroundGradientEnd],
-            ),
-          ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final compact = constraints.maxHeight < 750;
-              final wide = constraints.maxWidth >= 600;
-
-              return SingleChildScrollView(
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                physics: const ClampingScrollPhysics(),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: wide ? 48.w : 22.w,
-                      vertical: constraints.maxHeight < 650 ? 5.h : 10.h,
-                    ),
-                    child: Obx(
-                      () => Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+    final height = MediaQuery.sizeOf(context).height;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: ColorsPath.background,
+        body: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          physics: const ClampingScrollPhysics(),
+          child: Obx(
+            () => Column(
+              children: [
+                SizedBox(height: (height * 0.40).clamp(270, 380).floorToDouble(), child: _hero(context)),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(18.w, 2.h, 18.w, 18.h),
+                      child: Column(
                         children: [
-                          _header(compact),
-                          _loginForm(compact),
-                          _partnerSection(compact),
-                          _createAccount(compact),
-                          CustomFooter(
-                            compact: compact,
-                            items: const [
-                              FooterItemData(text: '100% HYGIENIC'),
-                              FooterItemData(text: '15-MIN EXPRESS', icon: Icons.bolt),
-                            ],
-                          ),
+                          _rolePicker(),
+                          SizedBox(height: 14.h),
+                          _form(),
+                          SizedBox(height: 16.h),
+                          _createAccount(),
+                          SizedBox(height: 16.h),
+                          _trust(),
                         ],
                       ),
                     ),
                   ),
                 ),
-              );
-            },
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  // ======================================================
-  // HEADER
-  // ======================================================
-
-  Widget _header(bool compact) {
+  Widget _hero(BuildContext context) {
     final role = controller.role.value;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
+    return WaterBackdrop(
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 30),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(5.w),
+                    decoration: BoxDecoration(color: ColorsPath.white, borderRadius: BorderRadius.circular(13.r)),
+                    child: AppLogo(width: 34.w, height: 34.w),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: Text(
+                      "India's #1 Drinking Water\nDelivery Platform",
+                      style: TextStyle(fontSize: 11.5.sp, height: 1.35, fontWeight: FontWeight.w700, color: ColorsPath.white),
+                    ),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: Center(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 380),
+                    switchInCurve: Curves.easeOutBack,
+                    transitionBuilder: (child, a) => FadeTransition(
+                      opacity: a.drive(CurveTween(curve: const Interval(0, 0.6))),
+                      child: ScaleTransition(scale: a.drive(Tween(begin: 0.82, end: 1.0)), child: child),
+                    ),
+                    child: Floating(
+                      key: ValueKey(role),
+                      child: Padding(padding: EdgeInsets.symmetric(vertical: 8.h), child: ArtImage(artOf(role))),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _rolePicker() {
+    return Row(
       children: [
-        AppLogo(width: compact ? 75.w : 90.w, height: compact ? 65.h : 75.h),
-        SizedBox(height: 5.h),
-        Text(
-          "INDIA'S #1 DRINKING WATER DELIVERY PLATFORM",
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 9.sp,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.2,
-            color: ColorsPath.textPrimary,
-          ),
-        ),
-        SizedBox(height: 7.h),
-        Text(
-          'Welcome back',
-          style: TextStyle(
-            fontSize: compact ? 23.sp : 26.sp,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.5,
-            color: ColorsPath.textPrimary,
-          ),
-        ),
-        SizedBox(height: 5.h),
-        Text(
-          role.welcomeSubtitle,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 11.sp, height: 1.35, color: ColorsPath.grey),
-        ),
-        SizedBox(height: 8.h),
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 5.h),
-          decoration: BoxDecoration(
-            color: ColorsPath.pillBackground,
-            borderRadius: BorderRadius.circular(30.r),
-            border: Border.all(color: ColorsPath.pillBorder),
-          ),
-          child: Text(
-            '${role.title.toUpperCase()} ACCOUNT',
-            style: TextStyle(
-              color: ColorsPath.primary,
-              fontSize: 9.sp,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.7,
-            ),
-          ),
-        ),
+        for (final role in UserRole.values) ...[
+          if (role != UserRole.values.first) SizedBox(width: 8.w),
+          Expanded(child: _roleTab(role)),
+        ],
       ],
     );
   }
 
-  // ======================================================
-  // LOGIN FORM
-  // ======================================================
+  Widget _roleTab(UserRole role) {
+    final selected = controller.role.value == role;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Pressable(
+        child: GestureDetector(
+          onTap: selected
+              ? null
+              : () {
+                  HapticFeedback.selectionClick();
+                  controller.changeRole(role);
+                },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 4.w),
+            decoration: BoxDecoration(
+              color: selected ? ColorsPath.primary : ColorsPath.white,
+              borderRadius: BorderRadius.circular(16.r),
+              border: Border.all(color: selected ? ColorsPath.primary : ColorsPath.border),
+              boxShadow: [
+                if (selected) BoxShadow(color: ColorsPath.primary.withValues(alpha: 0.28), blurRadius: 14, offset: const Offset(0, 6)),
+              ],
+            ),
+            child: Column(
+              children: [
+                Icon(role.icon, size: 21.sp, color: selected ? ColorsPath.white : ColorsPath.primary),
+                SizedBox(height: 4.h),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    role.title,
+                    style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: selected ? ColorsPath.white : ColorsPath.textPrimary),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
-  Widget _loginForm(bool compact) {
+  Widget _form() {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(compact ? 13.w : 16.w),
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: ColorsPath.white,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: ColorsPath.border.withValues(alpha: 0.5)),
-        boxShadow: [
-          BoxShadow(
-            color: ColorsPath.primary.withValues(alpha: 0.06),
-            blurRadius: 20,
-            offset: const Offset(0, 7),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(22.r),
+        boxShadow: [BoxShadow(color: ColorsPath.primary.withValues(alpha: 0.09), blurRadius: 26, offset: const Offset(0, 10))],
       ),
       child: Form(
         key: controller.formKey,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Text('Welcome back', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.w800, color: ColorsPath.textPrimary)),
+            SizedBox(height: 2.h),
+            Text(controller.role.value.welcomeSubtitle, style: TextStyle(fontSize: 11.sp, height: 1.4, color: ColorsPath.grey)),
+            SizedBox(height: 14.h),
             LabeledTextField.phone(
               label: 'Mobile Number',
               hint: '98765 43210',
               controller: controller.mobileController,
               onChanged: controller.onMobileChanged,
               textInputAction: TextInputAction.done,
-              labelTrailing: const StatusBadge(
-                'OTP login',
-                icon: Icons.verified_user_outlined,
-              ),
-              suffix: controller.isMobileValid.value
-                  ? Icon(Icons.check_circle, size: 18.sp, color: ColorsPath.statusGreen)
-                  : null,
+              suffix: controller.isMobileValid.value ? Icon(Icons.check_circle, size: 18.sp, color: ColorsPath.statusGreen) : null,
             ),
-            SizedBox(height: 6.h),
-            Text(
-              'We will send a 4-digit OTP to this number. No password needed.',
-              style: TextStyle(fontSize: 10.sp, color: ColorsPath.grey),
-            ),
-            SizedBox(height: compact ? 12.h : 16.h),
-            GradientButton(
-              text: 'Send OTP',
-              height: compact ? 47 : 50,
-              borderRadius: 13,
-              isLoading: controller.isLoading.value,
-              onPressed: controller.sendOtp,
+            SizedBox(height: 14.h),
+            GradientButton(text: 'Get OTP', height: 50, isLoading: controller.isLoading.value, onPressed: controller.sendOtp),
+            SizedBox(height: 8.h),
+            Center(
+              child: Text('We will send an OTP by SMS. No password needed.', style: TextStyle(fontSize: 10.sp, color: ColorsPath.grey)),
             ),
           ],
         ),
@@ -191,124 +205,43 @@ class LoginScreen extends GetView<LoginController> {
     );
   }
 
-  // ======================================================
-  // ROLE SWITCH
-  // ======================================================
-
-  Widget _partnerSection(bool compact) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            const Expanded(child: Divider(color: ColorsPath.border, thickness: 1)),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 9.w),
-              child: Text(
-                controller.accountHeading,
-                style: TextStyle(
-                  fontSize: compact ? 9.sp : 10.sp,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.2,
-                  color: ColorsPath.textPrimary,
-                ),
-              ),
-            ),
-            const Expanded(child: Divider(color: ColorsPath.border, thickness: 1)),
-          ],
-        ),
-        SizedBox(height: compact ? 8.h : 11.h),
-        for (final role in controller.otherRoles)
-          Padding(
-            padding: EdgeInsets.only(bottom: compact ? 7.h : 9.h),
-            child: _roleCard(role, compact),
-          ),
-      ],
-    );
-  }
-
-  Widget _roleCard(UserRole role, bool compact) {
-    return Material(
-      color: ColorsPath.white,
-      borderRadius: BorderRadius.circular(14.r),
-      child: InkWell(
-        onTap: () => controller.changeRole(role),
-        borderRadius: BorderRadius.circular(14.r),
-        child: Container(
-          width: double.infinity,
-          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: compact ? 7.h : 9.h),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14.r),
-            border: Border.all(color: ColorsPath.border),
-          ),
-          child: Row(
-            children: [
-              Container(
-                height: compact ? 36.w : 40.w,
-                width: compact ? 36.w : 40.w,
-                decoration: BoxDecoration(
-                  color: ColorsPath.primary.withValues(alpha: 0.08),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(role.icon, size: 20.sp, color: ColorsPath.primary),
-              ),
-              SizedBox(width: 11.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Login as ${role.title}',
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w800,
-                        color: ColorsPath.textPrimary,
-                      ),
-                    ),
-                    SizedBox(height: 2.h),
-                    Text(
-                      role.cardSubtitle,
-                      style: TextStyle(fontSize: 10.sp, color: ColorsPath.grey),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right, size: 21.sp, color: ColorsPath.primary),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ======================================================
-  // CREATE ACCOUNT
-  // ======================================================
-
-  Widget _createAccount(bool compact) {
-    return GestureDetector(
+  Widget _createAccount() {
+    return InkWell(
       onTap: controller.openSignup,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: compact ? 7.h : 9.h),
-        decoration: BoxDecoration(
-          color: ColorsPath.pillBackground,
-          borderRadius: BorderRadius.circular(30.r),
-          border: Border.all(color: ColorsPath.pillBorder),
-        ),
-        child: RichText(
-          text: TextSpan(
-            style: TextStyle(fontSize: 11.sp, color: ColorsPath.grey),
+      borderRadius: BorderRadius.circular(20.r),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+        child: Text.rich(
+          TextSpan(
+            style: TextStyle(fontSize: 12.sp, color: ColorsPath.textSecondary),
             children: [
               TextSpan(text: controller.createAccountPrefix),
-              const TextSpan(
-                text: 'Create account',
-                style: TextStyle(fontWeight: FontWeight.w800, color: ColorsPath.primary),
-              ),
+              const TextSpan(text: 'Create account', style: TextStyle(fontWeight: FontWeight.w800, color: ColorsPath.primary)),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _trust() {
+    Widget item(IconData icon, String text) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14.sp, color: ColorsPath.statusGreen),
+            SizedBox(width: 4.w),
+            Text(text, style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w600, color: ColorsPath.hygieneText)),
+          ],
+        );
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 14.w,
+      runSpacing: 6.h,
+      children: [
+        item(Icons.verified_outlined, 'Verified shops'),
+        item(Icons.lock_outline, 'Secure payments'),
+        item(Icons.bolt, 'Fast delivery'),
+      ],
     );
   }
 }

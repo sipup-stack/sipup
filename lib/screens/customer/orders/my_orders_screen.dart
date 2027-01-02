@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'package:sipup_app/common_components/art/app_art.dart';
 import 'package:sipup_app/app/routes/app_routes.dart';
 import 'package:sipup_app/common_components/app_header/app_header.dart';
 import 'package:sipup_app/common_components/app_scaffold/app_scaffold.dart';
@@ -48,6 +49,7 @@ class MyOrdersScreen extends GetView<MyOrdersController> {
             )
           else if (orders.isEmpty)
             MessageView(
+                art: Art.hero,
               icon: Icons.receipt_long_outlined,
               title: controller.emptyTitle,
               message: controller.tabIndex.value == 0 ? 'Your current orders and their status show here.' : 'Delivered and cancelled orders show here.',

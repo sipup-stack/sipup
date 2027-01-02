@@ -33,6 +33,8 @@ class AuthActions {
     AuthSession? session;
     final otp = await OtpVerificationSheet.show(
       phoneNumber: '+91 $mobile',
+      length: request.length,
+      resendSeconds: request.resendInSeconds,
       initialOtp: request.otp,
       onVerify: (code) async {
         try {

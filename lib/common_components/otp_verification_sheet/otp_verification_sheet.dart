@@ -1,843 +1,284 @@
-
 import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:pinput/pinput.dart';
+
+import 'package:sipup_app/common_components/gradient_button/gradient_button.dart';
+import 'package:sipup_app/core/network/api_exception.dart';
+import 'package:sipup_app/utilities/colors_path/colors_path.dart';
 
 /// Checks the OTP with the API. Return null when it is correct, or an
 /// error message to show inside the sheet (it stays open for a retry).
 typedef OtpVerifier = Future<String?> Function(String otp);
 
-/// Requests a new OTP. Returns the code when the API sends it back
-/// (testing mode, no SMS yet) so it can be filled in.
+/// Requests a new OTP. Returns the code only in local testing (no SMS key on
+/// the server), so it can be filled in. Throws [ApiException] if it fails.
 typedef OtpResender = Future<String?> Function();
 
+/// "Enter the code we sent by SMS". Verifies by itself when the last digit is
+/// typed; the phone keyboard can offer the code from the SMS.
 class OtpVerificationSheet extends StatefulWidget {
   final String phoneNumber;
+  final int length;
+  final int resendSeconds;
   final String? initialOtp;
-  final OtpVerifier? onVerify;
-  final OtpResender? onResend;
+  final OtpVerifier onVerify;
+  final OtpResender onResend;
 
   const OtpVerificationSheet({
     super.key,
     required this.phoneNumber,
+    required this.onVerify,
+    required this.onResend,
+    this.length = 6,
+    this.resendSeconds = 30,
     this.initialOtp,
-    this.onVerify,
-    this.onResend,
   });
-
-  // GLOBAL GETX BOTTOM SHEET FUNCTION
 
   /// Returns the verified OTP, or null if the user closed the sheet.
   static Future<String?> show({
     required String phoneNumber,
+    required OtpVerifier onVerify,
+    required OtpResender onResend,
+    int length = 6,
+    int resendSeconds = 30,
     String? initialOtp,
-    OtpVerifier? onVerify,
-    OtpResender? onResend,
-  }) {
-    return Get.bottomSheet<String>(
+  }) async {
+    final result = await Get.bottomSheet<dynamic>(
       OtpVerificationSheet(
         phoneNumber: phoneNumber,
+        length: length,
+        resendSeconds: resendSeconds,
         initialOtp: initialOtp,
         onVerify: onVerify,
         onResend: onResend,
       ),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: Colors.black54,
-      isDismissible: true,
-      enableDrag: true,
     );
+    return result is String ? result : null;
   }
 
   @override
-  State<OtpVerificationSheet> createState() =>
-      _OtpVerificationSheetState();
+  State<OtpVerificationSheet> createState() => _OtpVerificationSheetState();
 }
 
-class _OtpVerificationSheetState
-    extends State<OtpVerificationSheet> {
-
-  // COLORS
-
-  static const Color primary = Color(0xFF1976ED);
-  static const Color cyan = Color(0xFF04B8D8);
-  static const Color dark = Color(0xFF142743);
-  static const Color grey = Color(0xFF8493AA);
-  static const Color border = Color(0xFFDDE7F5);
-  static const Color background = Color(0xFFF3F7FF);
-  static const Color green = Color(0xFF10A875);
-
-  // CONTROLLERS
-
-  final TextEditingController _otpController =
-      TextEditingController();
-
-  final FocusNode _otpFocusNode = FocusNode();
-
+class _OtpVerificationSheetState extends State<OtpVerificationSheet> {
+  final _otp = TextEditingController();
+  final _focus = FocusNode();
   Timer? _timer;
-
-  int _remainingSeconds = 30;
-
-  bool _isVerifying = false;
-  bool _isResending = false;
-
-  String? _errorMessage;
+  late int _wait = widget.resendSeconds;
+  bool _verifying = false;
+  bool _resending = false;
+  String? _error;
+  String? _notice;
 
   @override
   void initState() {
     super.initState();
-    _fillOtp(widget.initialOtp);
+    _fill(widget.initialOtp);
     _startTimer();
-  }
-
-  /// Testing mode: the API returns the OTP (no SMS yet), so it is pre-filled.
-  void _fillOtp(String? otp) {
-    if (otp == null || otp.length != 4) return;
-    _otpController.text = otp;
-  }
-
-  // TIMER
-
-  void _startTimer() {
-    _timer?.cancel();
-
-    _timer = Timer.periodic(
-      const Duration(seconds: 1),
-      (timer) {
-        if (!mounted) return;
-
-        if (_remainingSeconds > 0) {
-          setState(() {
-            _remainingSeconds--;
-          });
-        } else {
-          timer.cancel();
-        }
-      },
-    );
-  }
-
-  // OTP INPUT
-
-  void _addDigit(String digit) {
-    if (_isVerifying || _otpController.text.length >= 4) {
-      return;
-    }
-
-    setState(() {
-      _errorMessage = null;
-
-      _otpController.text += digit;
-    });
-  }
-
-  void _removeDigit() {
-    if (_isVerifying || _otpController.text.isEmpty) {
-      return;
-    }
-
-    setState(() {
-      _errorMessage = null;
-
-      _otpController.text = _otpController.text.substring(
-        0,
-        _otpController.text.length - 1,
-      );
-    });
-  }
-
-  // VERIFY OTP
-
-  Future<void> _verifyOtp() async {
-    if (_otpController.text.length != 4) {
-      return;
-    }
-
-    setState(() {
-      _isVerifying = true;
-      _errorMessage = null;
-    });
-
-    try {
-      final error = await widget.onVerify?.call(_otpController.text);
-
-      if (!mounted) return;
-
-      if (error != null) {
-        setState(() {
-          _errorMessage = error;
-          _otpController.clear();
-        });
-        return;
-      }
-
-      // Return entered OTP to calling screen.
-      Get.back<String>(
-        result: _otpController.text,
-      );
-
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _errorMessage = 'Something went wrong. Try again.';
-        _otpController.clear();
-      });
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isVerifying = false;
-        });
-      }
-    }
-  }
-
-  // RESEND OTP
-
-  Future<void> _resendOtp(String channel) async {
-    if (_isResending) return;
-
-    if (_remainingSeconds > 0) {
-      return;
-    }
-
-    setState(() {
-      _isResending = true;
-      _errorMessage = null;
-    });
-
-    try {
-      final code = await widget.onResend?.call();
-
-      if (!mounted) return;
-
-      setState(() {
-        _otpController.clear();
-        _fillOtp(code);
-        _remainingSeconds = 30;
-      });
-
-      _startTimer();
-
-      Get.snackbar(
-        'OTP sent',
-        'A new OTP has been sent on WhatsApp to ${widget.phoneNumber}.',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: dark,
-        colorText: Colors.white,
-        margin: const EdgeInsets.all(15),
-      );
-
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _errorMessage = 'Unable to resend OTP.';
-      });
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isResending = false;
-        });
-      }
-    }
-  }
-
-  // EDIT MOBILE
-
-  void _editMobile() {
-    Get.back<String>();
   }
 
   @override
   void dispose() {
     _timer?.cancel();
-    _otpController.dispose();
-    _otpFocusNode.dispose();
+    _otp.dispose();
+    _focus.dispose();
     super.dispose();
+  }
+
+  void _fill(String? code) {
+    if (code != null && code.length == widget.length) _otp.text = code;
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_wait <= 1) timer.cancel();
+      setState(() => _wait = _wait > 0 ? _wait - 1 : 0);
+    });
+  }
+
+  Future<void> _verify() async {
+    if (_verifying || _otp.text.length != widget.length) return;
+    final code = _otp.text;
+    setState(() {
+      _verifying = true;
+      _error = null;
+      _notice = null;
+    });
+    String? error;
+    try {
+      error = await widget.onVerify(code);
+    } catch (_) {
+      error = 'Something went wrong. Please try again.';
+    }
+    if (!mounted) return;
+    if (error == null) {
+      HapticFeedback.mediumImpact();
+      Get.back(result: code);
+      return;
+    }
+    HapticFeedback.heavyImpact();
+    setState(() {
+      _verifying = false;
+      _error = error;
+      _otp.clear();
+    });
+    _focus.requestFocus();
+  }
+
+  Future<void> _resend() async {
+    if (_resending || _wait > 0) return;
+    setState(() {
+      _resending = true;
+      _error = null;
+      _notice = null;
+    });
+    try {
+      final code = await widget.onResend();
+      if (!mounted) return;
+      setState(() {
+        _otp.clear();
+        _fill(code);
+        _wait = widget.resendSeconds;
+        _notice = 'A new OTP is on its way by SMS.';
+      });
+      _startTimer();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not send a new OTP. Please try again.');
+    } finally {
+      if (mounted) setState(() => _resending = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height;
-    final screenWidth = MediaQuery.of(context).size.width;
-
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: Container(
-        width: double.infinity,
-        constraints: BoxConstraints(
-          maxHeight: screenHeight * 0.88,
-        ),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(30),
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            physics: const ClampingScrollPhysics(),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-
-                _buildHeader(),
-
-                _buildOtpSection(),
-
-                _buildResendSection(),
-
-                _buildVerifyButton(),
-
-                _buildSecurityText(),
-
-                _buildNumericKeypad(screenWidth),
-
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ==========================================
-  // HEADER
-  // ==========================================
-
-  Widget _buildHeader() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
-      decoration: const BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: Color(0xFFF0F3F8),
-          ),
-        ),
-      ),
-      child: Column(
-        children: [
-
-          // DRAG HANDLE
-
-          Container(
-            height: 4,
-            width: 42,
-            decoration: BoxDecoration(
-              color: const Color(0xFFCDD8E7),
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-
-          const SizedBox(height: 13),
-
-          Row(
-            children: [
-
-              // SECURITY ICON
-
-              Container(
-                height: 46,
-                width: 46,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF079CE0),
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Color(0x301979ED),
-                      blurRadius: 8,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.verified_user_outlined,
-                  color: Colors.white,
-                  size: 23,
-                ),
-              ),
-
-              const SizedBox(width: 12),
-
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-
-                    Text(
-                      'Verify Mobile',
-                      style: TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w800,
-                        color: dark,
-                      ),
-                    ),
-
-                    SizedBox(height: 2),
-
-                    Text(
-                      'Quick 2-step account security',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: grey,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-
-                  ],
-                ),
-              ),
-
-              // CLOSE BUTTON
-
-              Container(
-                height: 42,
-                width: 42,
-                decoration: BoxDecoration(
-                  color: background,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: border),
-                ),
-                child: IconButton(
-                  onPressed: Get.back,
-                  icon: const Icon(
-                    Icons.close,
-                    size: 21,
-                    color: Color(0xFF70839D),
-                  ),
-                ),
-              ),
-
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ==========================================
-  // OTP SECTION
-  // ==========================================
-
-  Widget _buildOtpSection() {
-    final defaultTheme = PinTheme(
-      width: 62,
-      height: 61,
-      textStyle: const TextStyle(
-        fontSize: 25,
-        fontWeight: FontWeight.w800,
-        color: dark,
-      ),
+    final cell = widget.length > 4 ? 46.0 : 58.0;
+    final theme = PinTheme(
+      width: cell.w,
+      height: 54.h,
+      textStyle: TextStyle(fontFamily: 'Poppins', fontSize: 21.sp, fontWeight: FontWeight.w800, color: ColorsPath.textPrimary),
       decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(
-          color: border,
-          width: 1.3,
-        ),
+        color: ColorsPath.backgroundGradientEnd,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: ColorsPath.border, width: 1.3),
       ),
     );
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 17, 16, 12),
-      child: Column(
-        children: [
-
-          // MOBILE TEXT
-
-          Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-
-              const Text(
-                'Enter the 4-digit code sent on WhatsApp to ',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Color(0xFF526681),
-                ),
-              ),
-
-              Text(
-                widget.phoneNumber,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: dark,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-
-              const SizedBox(width: 6),
-
-              GestureDetector(
-                onTap: _editMobile,
-                child: const Text(
-                  'Edit ✎',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-
-            ],
-          ),
-
-          const SizedBox(height: 20),
-
-          // PINPUT
-
-          Pinput(
-            controller: _otpController,
-            focusNode: _otpFocusNode,
-            length: 4,
-            useNativeKeyboard: false,
-            showCursor: true,
-            autofocus: false,
-            keyboardType: TextInputType.number,
-            separatorBuilder: (index) =>
-                const SizedBox(width: 9),
-
-            defaultPinTheme: defaultTheme,
-
-            focusedPinTheme: defaultTheme.copyWith(
-              width: 62,
-              height: 61,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(17),
-                border: Border.all(
-                  color: primary,
-                  width: 2.2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: primary.withValues(alpha: 0.12),
-                    blurRadius: 8,
-                  ),
-                ],
-              ),
-            ),
-
-            submittedPinTheme: defaultTheme.copyWith(
-              decoration: BoxDecoration(
-                color: background,
-                borderRadius: BorderRadius.circular(17),
-                border: Border.all(
-                  color: primary,
-                  width: 1.8,
-                ),
-              ),
-            ),
-
-            followingPinTheme: defaultTheme.copyWith(
-              decoration: BoxDecoration(
-                color: background,
-                borderRadius: BorderRadius.circular(17),
-                border: Border.all(
-                  color: border,
-                ),
-              ),
-            ),
-
-            onChanged: (value) {
-              setState(() {
-                _errorMessage = null;
-              });
-            },
-          ),
-
-          if (_errorMessage != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              _errorMessage!,
-              style: const TextStyle(
-                color: Colors.red,
-                fontSize: 12,
-              ),
-            ),
-          ],
-
-        ],
-      ),
-    );
-  }
-
-  // ==========================================
-  // RESEND SECTION
-  // ==========================================
-
-  Widget _buildResendSection() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 5,
-      ),
-      child: Row(
-        children: [
-
-          const Icon(
-            Icons.access_time,
-            size: 17,
-            color: primary,
-          ),
-
-          const SizedBox(width: 5),
-
-          Expanded(
-            child: Text(
-              _remainingSeconds > 0
-                  ? 'Resend code in 00:${_remainingSeconds.toString().padLeft(2, '0')}'
-                  : 'Resend code now',
-              style: const TextStyle(
-                fontSize: 13,
-                color: dark,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-
-          GestureDetector(
-            onTap: _remainingSeconds > 0 || _isResending
-                ? null
-                : () => _resendOtp('whatsapp'),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.chat_outlined,
-                  color: _remainingSeconds > 0 ? const Color(0xFF9BAAC0) : green,
-                  size: 15,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  'Resend OTP',
-                  style: TextStyle(
-                    color: _remainingSeconds > 0
-                        ? const Color(0xFF9BAAC0)
-                        : green,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-        ],
-      ),
-    );
-  }
-
-  // ==========================================
-  // VERIFY BUTTON
-  // ==========================================
-
-  Widget _buildVerifyButton() {
-    final canVerify = _otpController.text.length == 4;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-      child: Container(
-        height: 57,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: canVerify
-                ? [primary, cyan]
-                : [
-                    const Color(0xFF8BA6CB),
-                    const Color(0xFF8BA6CB),
-                  ],
-          ),
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: [
-            BoxShadow(
-              color: primary.withValues(alpha: 0.23),
-              blurRadius: 14,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: ElevatedButton(
-          onPressed: canVerify && !_isVerifying
-              ? _verifyOtp
-              : null,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.transparent,
-            disabledBackgroundColor: Colors.transparent,
-            shadowColor: Colors.transparent,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-          child: _isVerifying
-              ? const SizedBox(
-                  height: 22,
-                  width: 22,
-                  child: CircularProgressIndicator(
-                    color: Colors.white,
-                    strokeWidth: 2,
-                  ),
-                )
-              : const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-
-                    Text(
-                      'Verify & Proceed',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-
-                    SizedBox(width: 10),
-
-                    Icon(
-                      Icons.arrow_forward,
-                      color: Colors.white,
-                      size: 21,
-                    ),
-
-                  ],
-                ),
-        ),
-      ),
-    );
-  }
-
-  // ==========================================
-  // SECURITY TEXT
-  // ==========================================
-
-  Widget _buildSecurityText() {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-
-          Icon(
-            Icons.verified_outlined,
-            color: green,
-            size: 15,
-          ),
-
-          SizedBox(width: 5),
-
-          Text(
-            '100% Secure Instant Verification',
-            style: TextStyle(
-              fontSize: 12,
-              color: grey,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-
-        ],
-      ),
-    );
-  }
-
-  // ==========================================
-  // CUSTOM NUMERIC KEYPAD
-  // ==========================================
-
-  Widget _buildNumericKeypad(double screenWidth) {
-    final keys = [
-      '1', '2', '3',
-      '4', '5', '6',
-      '7', '8', '9',
-      'ABC', '0', 'DELETE',
-    ];
+    PinTheme bordered(Color color) => theme.copyWith(
+          decoration: theme.decoration!.copyWith(color: ColorsPath.white, border: Border.all(color: color, width: 1.8)),
+        );
 
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-      decoration: const BoxDecoration(
-        color: background,
-        border: Border(
-          top: BorderSide(
-            color: Color(0xFFE9EFF8),
-          ),
-        ),
+      decoration: BoxDecoration(
+        color: ColorsPath.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
       ),
-      child: GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: keys.length,
-
-        gridDelegate:
-            const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 2.05,
-        ),
-
-        itemBuilder: (context, index) {
-          final key = keys[index];
-
-          if (key == 'ABC') {
-            return const Center(
-              child: Text(
-                'ABC',
-                style: TextStyle(
-                  color: Color(0xFF9BAAC0),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w, 18.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                height: 4,
+                width: 42.w,
+                decoration: BoxDecoration(color: ColorsPath.lightGrey, borderRadius: BorderRadius.circular(4)),
               ),
-            );
-          }
-
-          return Material(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: _isVerifying
-                  ? null
-                  : () {
-                      if (key == 'DELETE') {
-                        _removeDigit();
-                      } else {
-                        _addDigit(key);
-                      }
-                    },
-              child: Container(
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: border,
-                    width: 1.1,
+              SizedBox(height: 16.h),
+              Container(
+                height: 58.w,
+                width: 58.w,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(colors: [ColorsPath.primaryBlue, ColorsPath.aquaBlue]),
+                ),
+                child: Icon(Icons.sms_outlined, color: ColorsPath.white, size: 27.sp),
+              ),
+              SizedBox(height: 12.h),
+              Text('Verify your number', style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w800, color: ColorsPath.textPrimary)),
+              SizedBox(height: 4.h),
+              Text(
+                'Enter the ${widget.length}-digit OTP sent by SMS to',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 11.5.sp, color: ColorsPath.grey),
+              ),
+              InkWell(
+                onTap: _verifying ? null : () => Get.back<void>(),
+                borderRadius: BorderRadius.circular(8.r),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(widget.phoneNumber, style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w800, color: ColorsPath.textPrimary)),
+                      SizedBox(width: 5.w),
+                      Icon(Icons.edit_outlined, size: 15.sp, color: ColorsPath.primary),
+                    ],
                   ),
                 ),
-                child: key == 'DELETE'
-                    ? const Icon(
-                        Icons.backspace_outlined,
-                        color: Color(0xFF526681),
-                        size: 22,
-                      )
-                    : Text(
-                        key,
-                        style: const TextStyle(
-                          fontSize: 21,
-                          color: dark,
-                          fontWeight: FontWeight.w700,
+              ),
+              SizedBox(height: 16.h),
+              Pinput(
+                controller: _otp,
+                focusNode: _focus,
+                length: widget.length,
+                autofocus: true,
+                enabled: !_verifying,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                separatorBuilder: (_) => SizedBox(width: 7.w),
+                defaultPinTheme: theme,
+                focusedPinTheme: bordered(ColorsPath.primary),
+                submittedPinTheme: bordered(ColorsPath.primary.withValues(alpha: 0.55)),
+                errorPinTheme: bordered(ColorsPath.error),
+                forceErrorState: _error != null,
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+                onCompleted: (_) => _verify(),
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 180),
+                child: _error == null && _notice == null
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        padding: EdgeInsets.only(top: 10.h),
+                        child: Text(
+                          _error ?? _notice!,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 11.5.sp,
+                            fontWeight: FontWeight.w600,
+                            color: _error != null ? ColorsPath.error : ColorsPath.statusGreen,
+                          ),
                         ),
                       ),
               ),
-            ),
-          );
-        },
+              SizedBox(height: 18.h),
+              GradientButton(text: 'Verify & continue', isLoading: _verifying, onPressed: _verify),
+              SizedBox(height: 10.h),
+              TextButton(
+                onPressed: _wait > 0 || _resending ? null : _resend,
+                child: Text(
+                  _resending
+                      ? 'Sending…'
+                      : _wait > 0
+                          ? 'Resend OTP in 0:${_wait.toString().padLeft(2, '0')}'
+                          : 'Resend OTP',
+                  style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
