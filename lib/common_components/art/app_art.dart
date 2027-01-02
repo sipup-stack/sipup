@@ -163,7 +163,8 @@ class _WaterPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
-    canvas.clipRect(Offset.zero & size);
+    // One pixel more at the bottom: no blue hairline when the height is not a whole pixel.
+    canvas.clipRect(Rect.fromLTWH(0, 0, size.width, size.height + (waves ? 1 : 0)));
     final glow = Paint()..color = Colors.white.withValues(alpha: 0.07);
     canvas.drawCircle(Offset(size.width * 0.92, size.height * 0.05), size.width * 0.34, glow);
     canvas.drawCircle(Offset(size.width * 0.02, size.height * 0.75), size.width * 0.24, glow);
@@ -191,12 +192,12 @@ class _WaterPainter extends CustomPainter {
   }
 
   void _wave(Canvas canvas, Size size, double fromBottom, double height, double phase, Color color) {
-    final path = Path()..moveTo(0, size.height);
+    final path = Path()..moveTo(0, size.height + 1);
     for (double x = 0; x <= size.width + 4; x += 4) {
       path.lineTo(x, size.height - fromBottom + math.sin(x / size.width * 2 * math.pi + phase + t.value * 2 * math.pi) * height);
     }
     path
-      ..lineTo(size.width + 4, size.height)
+      ..lineTo(size.width + 4, size.height + 1)
       ..close();
     canvas.drawPath(path, Paint()..color = color);
   }
